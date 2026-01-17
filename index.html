@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hollow Square Puzzle</title>
+<style>
+body{
+ margin:0;
+ background:#0e0e11;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ height:100vh;
+ font-family:sans-serif;
+ color:white;
+}
+#container{text-align:center}
+#hud{margin-bottom:12px}
+#game{
+ display:grid;
+ grid-template-columns:repeat(3,110px);
+ grid-template-rows:repeat(3,110px);
+ gap:8px;
+}
+.tile{
+ width:110px;height:110px;
+ background:#111;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ cursor:pointer;
+ border-radius:8px;
+}
+.tile svg{width:90px;height:90px}
+.empty{background:transparent;cursor:default}
+.solved .tile{background:#1faa59}
+</style>
+</head>
+<body>
+<div id="container">
+ <div id="hud">Rebuild the hollow square</div>
+ <div id="game"></div>
+</div>
+
+<script>
+const game=document.getElementById("game");
+const container=document.getElementById("container");
+
+/*
+Index layout:
+0 1 2
+3 _ 4
+5 6 7
+*/
+
+const SOLVED=[0,1,2,3,-1,4,5,6,7];
+let grid=[...SOLVED];
+let empty=4;
+let moves=0;
+
+/* Each tile is an exact 2D square-outline fragment */
+const SHAPES=[
+ // top-left corner
+ "M70 10 H10 V70",
+ // top edge
+ "M10 10 H70",
+ // top-right corner
+ "M10 10 H70 V70",
+ // left edge
+ "M10 10 V70",
+ // right edge
+ "M70 10 V70",
+ // bottom-left corner
+ "M10 10 V70 H70",
+ // bottom edge
+ "M10 70 H70",
+ // bottom-right corner
+ "M70 10 V70 H10"
+];
+
+function tile(id){
+ const d=document.createElement("div");
+ d.className="tile";
+ const s=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ s.setAttribute("viewBox","0 0 80 80");
+ const p=document.createElementNS("http://www.w3.org/2000/svg","path");
+ p.setAttribute("d",SHAPES[id]);
+ p.setAttribute("stroke","white");
+ p.setAttribute("stroke-width","6");
+ p.setAttribute("stroke-linecap","square");
+ p.setAttribute("fill","none");
+ s.appendChild(p);
+ d.appendChild(s);
+ d.onclick=()=>move(d);
+ return d;
+}
+
+function render(){
+ game.innerHTML="";
+ grid.forEach(v=>{
+  if(v===-1){
+   const e=document.createElement("div");
+   e.className="tile empty";
+   game.appendChild(e);
+  }else game.appendChild(tile(v));
+ });
+ if(checkWin()){
+  container.classList.add("solved");
+  document.getElementById("hud").innerText=`Solved in ${moves} moves`;
+ }
+}
+
+function move(t){
+ const i=[...game.children].indexOf(t);
+ if(!neighbors(empty).includes(i))return;
+ [grid[i],grid[empty]]=[grid[empty],grid[i]];
+ empty=i;moves++;render();
+}
+
+function neighbors(i){
+ const n=[],x=i%3,y=Math.floor(i/3);
+ if(x>0)n.push(i-1);if(x<2)n.push(i+1);
+ if(y>0)n.push(i-3);if(y<2)n.push(i+3);
+ return n;
+}
+
+function checkWin(){
+ return grid.every((v,i)=>v===SOLVED[i]);
+}
+
+function shuffle(k=200){
+ for(let i=0;i<k;i++){
+  const n=neighbors(empty);
+  const c=n[Math.floor(Math.random()*n.length)];
+  [grid[c],grid[empty]]=[grid[empty],grid[c]];
+  empty=c;
+ }
+}
+
+shuffle();render();
+</script>
+</body>
+</html>
